@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VideoHub Mini App</title>
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Adsgram SDK (আপনার আসল ব্লক আইডি নিচে script-এ বসিয়ে নেবেন) -->
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --premium: linear-gradient(135deg, #f59e0b, #ec4899);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Bengali", sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding-bottom: 80px;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(10px);
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .logo {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: 0.3px;
+    }
+
+    .daily-badge {
+      background: var(--card);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .daily-badge span {
+      color: var(--accent);
+    }
+
+    /* Search & Filter */
+    .search-box {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+      margin-bottom: 10px;
+    }
+
+    .search-box::placeholder {
+      color: var(--muted);
+    }
+
+    .categories {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+
+    .categories::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cat-btn {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: none;
+      background: var(--card);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .cat-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+    }
+
+    /* Main Containers */
+    .container {
+      padding: 14px;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 10px 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Trending Horizontal Scroll */
+    .trending-row {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-bottom: 18px;
+    }
+
+    .trending-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .trending-card {
+      min-width: 150px;
+      background: var(--card);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      flex-shrink: 0;
+    }
+
+    /* Video Grid (আড়াআড়ি গ্রিড) */
+    .video-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .video-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media (min-width: 960px) {
+      .video-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .video-card {
+      background: var(--card);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      position: relative;
+    }
+
+    .video-card:active {
+      transform: scale(0.98);
+    }
+
+    .thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #020617;
+      overflow: hidden;
+    }
+
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .badge-overlay {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    .badge-unlocked {
+      background: var(--success);
+      color: #052e16;
+    }
+
+    .card-body {
+      padding: 8px 10px;
+    }
+
+    .card-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    .card-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .icon-btn.liked {
+      color: #f43f5e;
+    }
+
+    .icon-btn.saved {
+      color: var(--warning);
+    }
+
+    /* Subscription Section */
+    .sub-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 640px) {
+      .sub-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .sub-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .sub-card.premium {
+      border: 2px solid #f59e0b;
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.12), var(--card));
+    }
+
+    .sub-tag {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent);
+    }
+
+    .sub-card.premium .sub-tag {
+      background: var(--premium);
+      color: #fff;
+    }
+
+    .sub-price {
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin: 6px 0 12px;
+    }
+
+    .sub-price small {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .sub-list {
+      list-style: none;
+      margin-bottom: 16px;
+      font-size: 0.86rem;
+      line-height: 1.8;
+      color: #e2e8f0;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 11px;
+      border-radius: 10px;
+      border: none;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+    }
+
+    .btn-premium {
+      background: var(--premium);
+      color: #fff;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #052e16;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(15, 23, 42, 0.96);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 0;
+      z-index: 60;
+    }
+
+    .nav-item {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .nav-item.active {
+      color: var(--accent);
+    }
+
+    .nav-item span.icon {
+      font-size: 1.15rem;
+    }
+
+    /* Modal (3-Step Ad Gate & Video Player) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--card);
+      width: 100%;
+      max-width: 440px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.3rem;
+      cursor: pointer;
+    }
+
+    .modal-content {
+      padding: 14px;
+    }
+
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .step-item {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .step-item.done {
+      border-color: var(--success);
+      background: rgba(34, 197, 94, 0.1);
+    }
+
+    .step-item.active {
+      border-color: var(--accent);
+    }
+
+    .step-info h4 {
+      font-size: 0.9rem;
+      margin-bottom: 2px;
+    }
+
+    .step-info p {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .step-btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--accent);
+      color: #0f172a;
+      white-space: nowrap;
+    }
+
+    .step-btn:disabled {
+      background: #334155;
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    .step-check {
+      font-size: 1.2rem;
+    }
+
+    .cooldown-bar {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--warning);
+      margin-top: 8px;
+      min-height: 20px;
+    }
+
+    video {
+      width: 100%;
+      border-radius: 10px;
+      background: #000;
+      margin-bottom: 10px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 10px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="top-bar">
+      <div class="logo">▶ VideoHub</div>
+      <div class="daily-badge">আজকের অ্যাড: <span id="dailyCountText">0/28</span></div>
+    </div>
+    <input type="text" id="searchInput" class="search-box" placeholder="ভিডিও খুঁজুন..." oninput="renderApp()" />
+    <div class="categories" id="categoryBar"></div>
+  </header>
+
+  <!-- Tab 1: Home -->
+  <main id="tabHome" class="container">
+    <div class="section-title">🔥 ট্রেন্ডিং ভিডিও</div>
+    <div class="trending-row" id="trendingRow"></div>
+
+    <div class="section-title">🎬 সব ভিডিও</div>
+    <div class="video-grid" id="videoGrid"></div>
+  </main>
+
+  <!-- Tab 2: Bookmarks -->
+  <main id="tabSaved" class="container hidden">
+    <div class="section-title">🔖 সেভ করা ভিডিও</div>
+    <div class="video-grid" id="savedGrid"></div>
+  </main>
+
+  <!-- Tab 3: Subscription -->
+  <main id="tabSub" class="container hidden">
+    <div class="section-title">💎 সাবস্ক্রিপশন প্ল্যান</div>
+    <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 14px;">
+      অ্যাড ছাড়াই আনলিমিটেড ভিডিও দেখতে আপনার পছন্দের প্ল্যানটি বেছে নিন।
+    </p>
+    <div class="sub-grid">
+      <div class="sub-card">
+        <span class="sub-tag">স্ট্যান্ডার্ড</span>
+        <h3>Standard Plan</h3>
+        <div class="sub-price">৳৯৯ <small>/ মাস</small></div>
+        <ul class="sub-list">
+          <li>✅ প্রতিদিন ৫০% কম অ্যাড</li>
+          <li>✅ সব সাধারণ ভিডিও অ্যাক্সেস</li>
+          <li>✅ এইচডি (720p) কোয়ালিটি</li>
+          <li>✅ দ্রুত ভিডিও লোডিং</li>
+        </ul>
+        <button class="btn btn-primary" onclick="selectPlan('Standard Plan (৳৯৯/মাস)')">প্ল্যানটি নিন</button>
+      </div>
+
+      <div class="sub-card premium">
+        <span class="sub-tag">প্রিমিয়াম • সবচেয়ে জনপ্রিয়</span>
+        <h3>Premium Plan</h3>
+        <div class="sub-price">৳১৯৯ <small>/ মাস</small></div>
+        <ul class="sub-list">
+          <li>✅ <strong>সম্পূর্ণ অ্যাড-ফ্রি</strong> অভিজ্ঞতা</li>
+          <li>✅ সরাসরি এক ক্লিকে সব ভিডিও আনলক</li>
+          <li>✅ ফুল এইচডি (1080p) কোয়ালিটি</li>
+          <li>✅ এক্সক্লুসিভ নতুন ভিডিও সবার আগে</li>
+        </ul>
+        <button class="btn btn-premium" onclick="selectPlan('Premium Plan (৳১৯৯/মাস)')">প্রিমিয়াম নিন</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="switchTab('home', this)">
+      <span class="icon">🏠</span>
+      <span>হোম</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('saved', this)">
+      <span class="icon">🔖</span>
+      <span>সেভড</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('sub', this)">
+      <span class="icon">💎</span>
+      <span>সাবস্ক্রিপশন</span>
+    </button>
+  </nav>
+
+  <!-- Modal: 3-Step Ad Unlock / Player -->
+  <div class="modal-backdrop" id="videoModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle" style="font-size: 0.98rem;">ভিডিও আনলক করুন</h3>
+        <button class="close-btn" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-content" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    // ==============================
+    // ১. কনফিগারেশন (এখানে আপনার তথ্য বসান)
+    // ==============================
+    const CONFIG = {
+      ADSGRAM_BLOCK_ID: "YOUR_ADSGRAM_BLOCK_ID", // এখানে আপনার Adsgram Block ID দিন
+      MAX_DAILY_ADS: 28,                        // দৈনিক সর্বোচ্চ ২৮টি অ্যাড লিমিট
+      COOLDOWN_SECONDS: 8,                      // প্রতিটি অ্যাডের মাঝে ৮ সেকেন্ড বিরতি
+      ADMIN_TELEGRAM_USERNAME: "your_admin_username" // সাবস্ক্রিপশন পেমেন্টের জন্য
+    };
+
+    // Telegram WebApp Init
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    // Adsgram Init (এরর-প্রুফ)
+    let AdController = null;
+    try {
+      if (window.Adsgram && CONFIG.ADSGRAM_BLOCK_ID !== "YOUR_ADSGRAM_BLOCK_ID") {
+        AdController = window.Adsgram.init({ blockId: CONFIG.ADSGRAM_BLOCK_ID });
+      }
+    } catch (e) {
+      console.warn("Adsgram fallback mode active");
+    }
+
+    // ==============================
+    // ২. ভিডিও লিস্ট (এখানে সহজেই ৫০-৬০টি ভিডিও যোগ করতে পারবেন)
+    // ==============================
+    const CATEGORIES = ["সব", "ট্রেন্ডিং", "বিনোদন", "টেক", "শিক্ষা"];
+
+    const VIDEOS = [
+      {
+        id: 1,
+        title: "নতুন দারুণ একটি ভিডিও - পর্ব ১",
+        category: "বিনোদন",
+        views: "12.4K",
+        trending: true,
+        thumb: "https://picsum.photos/seed/vid1/400/250",
+        url: "https://www.w3schools.com/html/mov_bbb.mp4"
+      },
+      {
+        id: 2,
+        title: "স্মার্টফোন দিয়ে আয় করার সেরা উপায়",
+        category: "টেক",
+        views: "9.8K",
+        trending: true,
+        thumb: "https://picsum.photos/seed/vid2/400/250",
+        url: "https://www.w3schools.com/html/movie.mp4"
+      },
+      {
+        id: 3,
+        title: "টেলিগ্রাম মিনি অ্যাপ ব্যবহারের নিয়ম",
+        category: "শিক্ষা",
+        views: "7.2K",
+        trending: true,
+        thumb: "https://picsum.photos/seed/vid3/400/250",
+        url: "https://www.w3schools.com/html/mov_bbb.mp4"
+      },
+      {
+        id: 4,
+        title: "মজার শর্ট ক্লিপস কালেকশন",
+        category: "বিনোদন",
+        views: "5.1K",
+        trending: false,
+        thumb: "https://picsum.photos/seed/vid4/400/250",
+        url: "https://www.w3schools.com/html/movie.mp4"
+      },
+      {
+        id: 5,
+        title: "অনলাইন সিকিউরিটি ও সেফটি টিপস",
+        category: "টেক",
+        views: "4.6K",
+        trending: false,
+        thumb: "https://picsum.photos/seed/vid5/400/250",
+        url: "https://www.w3schools.com/html/mov_bbb.mp4"
+      },
+      {
+        id: 6,
+        title: "দ্রুত ইংরেজি শেখার সহজ কৌশল",
+        category: "শিক্ষা",
+        views: "6.3K",
+        trending: false,
+        thumb: "https://picsum.photos/seed/vid6/400/250",
+        url: "https://www.w3schools.com/html/movie.mp4"
+      }
+    ];
+
+    // ==============================
+    // ৩. স্টেট ও লোকাল স্টোরেজ
+    // ==============================
+    let currentCategory = "সব";
+    let activeVideo = null;
+    let cooldownTimer = null;
+    let cooldownLeft = 0;
+
+    function getTodayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    }
+
+    function getState() {
+      const fallback = {
+        date: getTodayKey(),
+        dailyAds: 0,
+        progress: {},   // { videoId: 0..6 }
+        unlocked: [],   // [videoId]
+        likes: [],      // [videoId]
+        saved: []       // [videoId]
+      };
+      try {
+        const raw = localStorage.getItem("vh_state_v1");
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        if (parsed.date !== getTodayKey()) {
+          parsed.date = getTodayKey();
+          parsed.dailyAds = 0;
+        }
+        return { ...fallback, ...parsed };
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveState(state) {
+      try {
+        localStorage.setItem("vh_state_v1", JSON.stringify(state));
+      } catch {}
+      document.getElementById("dailyCountText").textContent = `${state.dailyAds}/${CONFIG.MAX_DAILY_ADS}`;
+    }
+
+    // ==============================
+    // ৪. রেন্ডারিং
+    // ==============================
+    function renderCategories() {
+      const bar = document.getElementById("categoryBar");
+      bar.innerHTML = CATEGORIES.map(cat => `
+        <button class="cat-btn ${currentCategory === cat ? "active" : ""}" onclick="setCategory('${cat}')">
+          ${cat}
+        </button>
+      `).join("");
+    }
+
+    function setCategory(cat) {
+      currentCategory = cat;
+      renderCategories();
+      renderApp();
+    }
+
+    function createVideoCard(v, state) {
+      const isUnlocked = state.unlocked.includes(v.id);
+      const isLiked = state.likes.includes(v.id);
+      const isSaved = state.saved.includes(v.id);
+      const doneSteps = Math.floor((state.progress[v.id] || 0) / 2);
+
+      return `
+        <div class="video-card" onclick="openVideo(${v.id})">
+          <div class="thumb-wrap">
+            <img src="${v.thumb}" alt="${v.title}" loading="lazy" />
+            <div class="badge-overlay ${isUnlocked ? "badge-unlocked" : ""}">
+              ${isUnlocked ? "✅ আনলকড" : `🔒 ${doneSteps}/3 ধাপ`}
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="card-title">${v.title}</div>
+            <div class="card-meta">
+              <span>👁 ${v.views}</span>
+              <div class="card-actions" onclick="event.stopPropagation()">
+                <button class="icon-btn ${isLiked ? "liked" : ""}" onclick="toggleLike(${v.id})">
+                  ${isLiked ? "❤️" : "🤍"}
+                </button>
+                <button class="icon-btn ${isSaved ? "saved" : ""}" onclick="toggleSave(${v.id})">
+                  ${isSaved ? "🔖" : "📑"}
+                </button>
+                <button class="icon-btn" onclick="shareVideo(${v.id})">↗️</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderApp() {
+      const state = getState();
+      saveState(state);
+      renderCategories();
+
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+
+      // Trending
+      const trendingRow = document.getElementById("trendingRow");
+      const trendingVideos = VIDEOS.filter(v => v.trending);
+      trendingRow.innerHTML = trendingVideos.map(v => `
+        <div class="trending-card" onclick="openVideo(${v.id})">
+          <div class="thumb-wrap">
+            <img src="${v.thumb}" alt="${v.title}" loading="lazy" />
+            <div class="badge-overlay">🔥 ট্রেন্ডিং</div>
+          </div>
+          <div class="card-body">
+            <div class="card-title" style="margin-bottom:0;">${v.title}</div>
+          </div>
+        </div>
+      `).join("");
+
+      // Main Grid
+      const filtered = VIDEOS.filter(v => {
+        const matchCat = currentCategory === "সব" || (currentCategory === "ট্রেন্ডিং" ? v.trending : v.category === currentCategory);
+        const matchQ = v.title.toLowerCase().includes(q) || v.category.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      const grid = document.getElementById("videoGrid");
+      grid.innerHTML = filtered.length
+        ? filtered.map(v => createVideoCard(v, state)).join("")
+        : `<div class="empty-state" style="grid-column:1/-1;">কোনো ভিডিও পাওয়া যায়নি।</div>`;
+
+      // Saved Grid
+      const savedVideos = VIDEOS.filter(v => state.saved.includes(v.id));
+      const savedGrid = document.getElementById("savedGrid");
+      savedGrid.innerHTML = savedVideos.length
+        ? savedVideos.map(v => createVideoCard(v, state)).join("")
+        : `<div class="empty-state" style="grid-column:1/-1;">আপনি এখনো কোনো ভিডিও সেভ করেননি।</div>`;
+    }
+
+    // ==============================
+    // ৫. লাইক, সেভ ও শেয়ার
+    // ==============================
+    function toggleLike(id) {
+      const state = getState();
+      state.likes = state.likes.includes(id) ? state.likes.filter(x => x !== id) : [...state.likes, id];
+      saveState(state);
+      renderApp();
+    }
+
+    function toggleSave(id) {
+      const state = getState();
+      state.saved = state.saved.includes(id) ? state.saved.filter(x => x !== id) : [...state.saved, id];
+      saveState(state);
+      renderApp();
+    }
+
+    function shareVideo(id) {
+      const v = VIDEOS.find(x => x.id === id);
+      const text = `এই ভিডিওটি দেখুন: ${v.title}`;
+      if (navigator.share) {
+        navigator.share({ title: v.title, text, url: location.href }).catch(() => {});
+      } else {
+        alert("লিঙ্ক কপি হয়েছে! বন্ধুদের সাথে শেয়ার করুন।");
+      }
+    }
+
+    // ==============================
+    // ৬. ৩ ধাপে ৬টি অ্যাড আনলক লজিক + কুলডাউন
+    // ==============================
+    function openVideo(id) {
+      activeVideo = VIDEOS.find(v => v.id === id);
+      if (!activeVideo) return;
+      document.getElementById("videoModal").classList.add("open");
+      renderModal();
+    }
+
+    function closeModal() {
+      document.getElementById("videoModal").classList.remove("open");
+      document.getElementById("modalBody").innerHTML = "";
+    }
+
+    function renderModal() {
+      if (!activeVideo) return;
+      const state = getState();
+      const body = document.getElementById("modalBody");
+      const title = document.getElementById("modalTitle");
+
+      if (state.unlocked.includes(activeVideo.id)) {
+        title.textContent = activeVideo.title;
+        body.innerHTML = `
+          <video controls autoplay playsinline src="${activeVideo.url}"></video>
+          <p style="font-size:0.84rem; color:var(--success); text-align:center;">✅ ভিডিওটি সফলভাবে আনলক হয়েছে!</p>
+        `;
+        return;
+      }
+
+      const adsDone = state.progress[activeVideo.id] || 0; // 0 to 6
+      title.textContent = "ভিডিও আনলক করুন (৩ ধাপ)";
+
+      const steps = [
+        { num: 1, label: "প্রথম ধাপ", start: 0, end: 2 },
+        { num: 2, label: "দ্বিতীয় ধাপ", start: 2, end: 4 },
+        { num: 3, label: "তৃতীয় ধাপ", start: 4, end: 6 }
+      ];
+
+      const stepsHtml = steps.map(s => {
+        const isDone = adsDone >= s.end;
+        const isActive = adsDone >= s.start && adsDone < s.end;
+        const countInStep = Math.min(2, Math.max(0, adsDone - s.start));
+        return `
+          <div class="step-item ${isDone ? "done" : isActive ? "active" : ""}">
+            <div class="step-info">
+              <h4>${s.label} (${countInStep}/2 অ্যাড)</h4>
+              <p>${isDone ? "সম্পন্ন হয়েছে" : isActive ? "২টি অ্যাড দেখলে এই ধাপ শেষ হবে" : "আগের ধাপ শেষ করুন"}</p>
+            </div>
+            ${isDone
+              ? `<div class="step-check">✅</div>`
+              : `<button class="step-btn" ${!isActive || cooldownLeft > 0 ? "disabled" : ""} onclick="watchAd()">
+                   ${cooldownLeft > 0 && isActive ? `${cooldownLeft}s অপেক্ষা` : "অ্যাড দেখুন"}
+                 </button>`
+            }
+          </div>
+        `;
+      }).join("");
+
+      body.innerHTML = `
+        <img src="${activeVideo.thumb}" style="width:100%; border-radius:10px; aspect-ratio:16/9; object-fit:cover; margin-bottom:8px;" />
+        <p style="font-size:0.84rem; color:var(--muted);">
+          <strong>${activeVideo.title}</strong> দেখতে নিচের ৩টি ধাপে মোট ৬টি অ্যাড দেখুন।
+        </p>
+        <div class="step-list">${stepsHtml}</div>
+        <div class="cooldown-bar" id="cooldownBar">
+          ${cooldownLeft > 0 ? `পরবর্তী অ্যাডের আগে ${cooldownLeft} সেকেন্ড অপেক্ষা করুন...` : `আজকের বাকি অ্যাড: ${Math.max(0, CONFIG.MAX_DAILY_ADS - state.dailyAds)}টি`}
+        </div>
+      `;
+    }
+
+    function startCooldown() {
+      cooldownLeft = CONFIG.COOLDOWN_SECONDS;
+      if (cooldownTimer) clearInterval(cooldownTimer);
+      cooldownTimer = setInterval(() => {
+        cooldownLeft--;
+        if (cooldownLeft <= 0) {
+          cooldownLeft = 0;
+          clearInterval(cooldownTimer);
+        }
+        if (document.getElementById("videoModal").classList.contains("open")) {
+          renderModal();
+        }
+      }, 1000);
+    }
+
+    async function watchAd() {
+      const state = getState();
+      if (state.dailyAds >= CONFIG.MAX_DAILY_ADS) {
+        alert(`আপনার আজকের সর্বোচ্চ ${CONFIG.MAX_DAILY_ADS}টি অ্যাড দেখার সীমা শেষ হয়েছে। আগামীকাল আবার চেষ্টা করুন!`);
+        return;
+      }
+      if (cooldownLeft > 0) return;
+
+      // Adsgram দেখানো (ব্লক আইডি দেওয়া থাকলে আসল অ্যাড দেখাবে, না থাকলে সিমুলেশন চলবে)
+      if (AdController) {
+        try {
+          await AdController.show();
+        } catch (err) {
+          alert("অ্যাডটি সম্পূর্ণ দেখুন অথবা আবার চেষ্টা করুন।");
+          return;
+        }
+      }
+
+      // সফলভাবে অ্যাড দেখা শেষ হলে প্রগ্রেস আপডেট
+      state.dailyAds += 1;
+      const current = (state.progress[activeVideo.id] || 0) + 1;
+      state.progress[activeVideo.id] = current;
+
+      if (current >= 6 && !state.unlocked.includes(activeVideo.id)) {
+        state.unlocked.push(activeVideo.id);
+      }
+
+      saveState(state);
+      renderApp();
+
+      if (current < 6) {
+        startCooldown();
+      }
+      renderModal();
+    }
+
+    // ==============================
+    // ৭. ট্যাব ও সাবস্ক্রিপশন
+    // ==============================
+    function switchTab(tab, el) {
+      document.getElementById("tabHome").classList.toggle("hidden", tab !== "home");
+      document.getElementById("tabSaved").classList.toggle("hidden", tab !== "saved");
+      document.getElementById("tabSub").classList.toggle("hidden", tab !== "sub");
+      document.querySelectorAll(".nav-item").forEach(btn => btn.classList.remove("active"));
+      el.classList.add("active");
+    }
+
+    function selectPlan(planName) {
+      const msg = `হ্যালো, আমি ${planName} সাবস্ক্রিপশনটি নিতে চাই।`;
+      if (tg && CONFIG.ADMIN_TELEGRAM_USERNAME !== "your_admin_username") {
+        tg.openTelegramLink(`https://t.me/${CONFIG.ADMIN_TELEGRAM_USERNAME}?text=${encodeURIComponent(msg)}`);
+      } else {
+        alert(`আপনি নির্বাচন করেছেন: ${planName}\nপেমেন্টের জন্য অ্যাডমিনের সাথে যোগাযোগ করুন।`);
+      }
+    }
+
+    // Init
+    renderApp();
+  </script>
+</body>
+  </html>
